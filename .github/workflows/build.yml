@@ -31,9 +31,22 @@ jobs:
             echo "ลองใหม่ครั้งที่ $i"; sleep 45
           done
           exit 1
+      - name: Find APK
+        run: |
+          mkdir -p out
+          F=$(find proj -name "*.apk" | head -1)
+          echo "พบไฟล์: $F"
+          if [ -z "$F" ]; then echo "ไม่พบไฟล์ APK"; find proj -path "*outputs*" | head -30; exit 1; fi
+          cp "$F" out/app-debug.apk
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: my-progress-apk
+          path: out/app-debug.apk
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: apk-${{ github.run_number }}
+          tag_name: apk-${{ github.run_number }}-${{ github.run_attempt }}
           name: My Progress APK ${{ github.run_number }}
-          files: proj/app/build/outputs/apk/debug/app-debug.app
+          files: out/app-debug.apk
+          fail_on_unmatched_files: true
