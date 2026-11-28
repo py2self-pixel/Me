@@ -10,7 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q project.zip -d proj
+      - name: Unzip newest mpapp-v*.zip
+        run: |
+          Z=$(ls mpapp-v*.zip | sort -V | tail -1)
+          echo "ใช้ไฟล์: $Z"
+          unzip -q "$Z" -d proj
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -21,11 +25,15 @@ jobs:
           cache-disabled: true
       - name: Build
         working-directory: proj
-        run: gradle assembleDebug --no-daemon
+        run: |
+          for i in 1 2 3; do
+            gradle assembleDebug --no-daemon && exit 0
+            echo "ลองใหม่ครั้งที่ $i"; sleep 45
+          done
+          exit 1
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
           name: My Progress APK ${{ github.run_number }}
-          files: proj/app/build/outputs/apk/debug/app-debug.apk
-          
+          files: proj/app/build/outputs/apk/debug/app-debug.app
